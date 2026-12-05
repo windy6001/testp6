@@ -1,0 +1,6 @@
+*.6?
+*.zip
+*.log
+log
+target/
+.DS_Store
