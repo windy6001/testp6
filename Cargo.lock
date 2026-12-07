@@ -1572,8 +1572,7 @@ dependencies = [
 [[package]]
 name = "iz80"
 version = "0.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ddcc89614e8117d79e74176059259734ef094f59b330fc162ad97850771f9f0b"
+source = "git+https://github.com/windy6001/iz80.git?branch=im2#81b26734d1b1c7e269ef9fe62bbee516c9ceb52c"
 
 [[package]]
 name = "jni"

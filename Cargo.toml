@@ -5,6 +5,4 @@ edition = "2024"
 
 [dependencies]
 eframe = "0.37.0"
-iz80 = "0.5.1"
-#iz80 = { path = "../iz80" }
-
+iz80 = { git = "https://github.com/windy6001/iz80.git",branch = "im2" }

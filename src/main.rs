@@ -7,6 +7,8 @@ struct Pc6001Machine {
     basicrom: Vec<u8>,
     cgrom: Vec<u8>,
     vram_address : u16,
+    irq_vector_queue: Vec<u8>,  // 割り込みベクの番号　同時に割り込みが発生した時は貯める
+    irq_active: bool, //INT ピンの状態
 }
 
 impl Pc6001Machine {
@@ -17,7 +19,9 @@ impl Pc6001Machine {
             mem:[0;65536],
             basicrom,
             cgrom,
-            vram_address: 0xe200,
+            vram_address: 0xe000,
+            irq_vector_queue: Vec::with_capacity(5),
+            irq_active: false,
         }
     }
 
@@ -105,6 +109,24 @@ impl Machine for Pc6001Machine {
             _ => {},
         }
     }
+    fn set_irq_vector(&mut self, value:u8) {
+        self.irq_vector_queue.push( value);
+        self.irq_active = true; // ベクタがセットされたら、INTをtrueにあげる
+    }
+    fn get_irq_vector(&mut self)-> u8 {
+        let mut value = 0xFF;
+        if !self.irq_vector_queue.is_empty() {
+            value = self.irq_vector_queue.remove(0);
+            
+            if self.irq_vector_queue.is_empty() {   //キュー空になったらINTをF亜ls絵戻す
+                self.irq_active = false;
+            }
+            
+        }else {
+            self.irq_active = false;
+        }
+     value
+    }
 }
 
 // **********************************************
@@ -153,6 +175,9 @@ impl eframe::App for EmuApp {
             let target_cycles = self.cpu.cycle_count() + CYCLES_PER_FRAME;
 
             while self.cpu.cycle_count() < target_cycles {
+                // INT ピンの状態をCPUに知らせる
+                self.cpu.signal_interrupt( self.machine.irq_active);
+
                 let prev_cycles = self.cpu.cycle_count();
                 self.cpu.execute_instruction(&mut self.machine);
                 self.machine.poke(0xfeca, 0x0);
@@ -163,8 +188,9 @@ impl eframe::App for EmuApp {
 
                 if self.timer_2ms_counter >= CYCLES_PER_2MS {
                     self.timer_2ms_counter -= CYCLES_PER_2MS;
-                    //self.cpu
-                    //.interrupt_request(&mut self.machine, 0x06);
+                    // ベクター番号を設定する
+                    self.machine.set_irq_vector(6);
+
                 }
             }
             ui.ctx().request_repaint();
@@ -183,7 +209,7 @@ impl eframe::App for EmuApp {
         texture.set(self.color_image.clone(), egui::TextureOptions::NEAREST);
 
         // 3. UIの構築（画面表示もこのパネルの中に書く）
-        egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("PC-6001 Emulator");
 
             ui.horizontal(|ui| {
